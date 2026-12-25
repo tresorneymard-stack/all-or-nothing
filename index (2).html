@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>All or Nothing</title>
+<meta name="claude:search" content="A two-player card game of push your luck. Flip red cards on a green snowflake board, then cash in or continue. Holiday casino style with play money.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0f4d31;--r:#b3202a;--c:#e2141c;--k:#15100f;--w:#fff;--kraft:#c9a57e;--gold:#e8c56a;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;margin:0}
+body{font-family:Fredoka,system-ui,sans-serif;color:var(--w);background:var(--g) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' stroke='%23e8c56a' stroke-opacity='.28' stroke-width='1.5'%3E%3Cpath d='M22 8v28M10 15l24 14M34 15L10 29M68 56v20M59 61l18 10M77 61l-18 10'/%3E%3C/svg%3E");min-height:100vh}
+main{max-width:520px;margin:auto;padding:14px}
+.plate{background:var(--r);border:3px solid var(--w);outline:5px solid var(--k);border-radius:10px;padding:12px;text-align:center;margin:6px 4px 16px}
+h1{font-size:2.4rem;letter-spacing:.02em;text-shadow:0 0 8px #fff8}
+button{font:700 1.05rem Fredoka,system-ui,sans-serif;border:3px solid var(--w);border-radius:10px;background:var(--r);color:var(--w);padding:12px;cursor:pointer}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.p{background:var(--k);border-radius:10px;padding:8px;border:3px solid transparent;text-align:center}
+.p.on{border-color:var(--gold)}
+.p input{width:100%;background:none;border:0;color:var(--w);font:700 1rem Fredoka,system-ui,sans-serif;text-align:center}
+.p b{font-size:1.4rem;color:var(--gold)}
+#msg{min-height:3.2em;text-align:center;padding:12px 0;font-size:1.05rem}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{aspect-ratio:2/3;padding:0;border:0;background:none;perspective:600px}
+.card:disabled{opacity:1}
+.in{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .45s}
+.card.up .in{transform:rotateY(180deg)}
+.f,.b{position:absolute;inset:0;border-radius:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;box-shadow:0 4px 0 #0007}
+.f{background:var(--c)}.f:after{content:"";width:36%;height:68%;background:var(--kraft)}
+.b{background:#fff;color:#14284a;transform:rotateY(180deg);font-size:1.9rem}
+.myst{display:none;margin:16px 0 0}.myst.show{display:block}
+.myst p{text-align:center;margin-bottom:8px;font-size:1.3rem}
+.myst .card{width:100%}
+.myst .board{grid-template-columns:repeat(5,1fr);gap:8px}
+.act{margin:18px 0}
+details{background:var(--k);border-radius:10px;padding:12px;margin-bottom:10px;line-height:1.45}
+summary{cursor:pointer;color:var(--gold);font-weight:700}
+h2{font-size:1rem;margin-top:10px}ul{padding-left:18px}
+@media(prefers-reduced-motion:reduce){.in{transition:none}}
+#lobby{display:grid;gap:10px}#q{font-size:1.5rem;padding:10px 0}#lobby input,#rep{width:100%;padding:12px;border-radius:10px;border:3px solid var(--w);background:var(--k);color:var(--w);font:700 1.05rem Fredoka,system-ui,sans-serif}
+#info{text-align:center;padding:10px 0;font-size:1.2rem}[hidden]{display:none!important}
+</style></head><body><main>
+<div class="plate"><h1>ALL OR NOTHING</h1><p id="pay"></p></div>
+<div id="lobby"><div class="row"><input id="name" placeholder="Ton pseudo" maxlength="14" aria-label="Pseudo"></div>
+<div class="row"><button id="create">Créer une partie</button></div>
+<div class="row"><input id="code" placeholder="Code" maxlength="5" aria-label="Code"><button id="join">Rejoindre</button></div>
+<button id="local">Jouer sur un seul téléphone</button></div>
+<p id="info" aria-live="polite"></p><div id="game" hidden><div class="row" id="players"></div>
+<p id="msg" aria-live="polite"></p>
+<div class="board" id="main"></div>
+<div class="myst" id="myst"><p>Mystery card…</p><div class="board" id="env"></div></div>
+<div id="defi" class="plate" hidden><div class="row"><button id="d10">Calcul : +$10</button><button id="d20">Mémoire : +$20</button></div>
+<p id="q"></p><div class="row" id="ans" hidden><input id="rep" inputmode="numeric" aria-label="Réponse" placeholder="Réponse"><button id="ok">Valider</button></div></div>
+<div class="row act"><button id="cash">Cash In</button><button id="go">Continue</button></div>
+</div><details><summary>Comptes et historique</summary><ul id="log"></ul></details><details><summary>Rules</summary>
+<h2>Rule 1: Starting the Game and Drawing</h2><p id="r1"></p>
+<h2>Rules Part 2: Decisions and End of Round</h2><p>After a winning card (+), choose to Cash In for rewards or Continue. If you pick a card which has 0, you lose</p>
+<h2>Clear rewards structure for players</h2><ul id="tab"></ul></details>
+<details><summary>Version</summary><p>Choose before creating a game.</p><div class="row" style="margin-top:8px"><button id="v0">Board ($20)</button><button id="v1">Document ($30)</button></div></details>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const V=[{bet:20,t:[["Money back",20],["Money back + sticker",20,1],["Money back +10",30],["Money back +20",40],["Money back +30",50],["Money back +50",70]]},
+{bet:30,t:[["1 sticker",0,1],["$5",5],["10 $",10],["20 $",20],["25 $",25],["40 $ (Jackpot)",40]]}];
+const L=[[1,"1 to 3"],[4,"4 to 7"],[8,"8 to 10"],[11,"11 to 15"],[16,"16 to 20"],[21,"21 to 30"]];
+const $=id=>document.getElementById(id);
+let v=0,S,me=null,ref=null,drawn="",busy=false,db=null;
+firebase.initializeApp({apiKey:"AIzaSyByhghr2kyjFb2VBgFZfWd-xxaQFjS-4bA",authDomain:"all-or-nothing-e06bd.firebaseapp.com",databaseURL:"https://all-or-nothing-e06bd-default-rtdb.firebaseio.com",projectId:"all-or-nothing-e06bd",appId:"1:960336240198:web:deccafe0e13739d98e3447"});
+db=firebase.database();const ready=Promise.resolve();
+const mix=a=>{for(let i=a.length-1;i;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function rules(n){const b=V[n].bet;$("pay").textContent="$"+b+" PAY TO PLAY";
+$("r1").textContent="Begin with a $"+b+" bet, shuffle 11 main cards and 5 Mystery cards in the envelope, then draw one card.";
+$("tab").innerHTML="<li>0 points (card 0): Nothing (loss of bet)</li>"+V[n].t.map((r,i)=>`<li>${L[i][1]} points: ${r[0]}</li>`).join("")}
+function round(s){s.id=Math.random().toString(36).slice(2);s.pts=0;s.deck=mix(["1","1","2","2","3","5","0","0","0","0","?"]);s.env=mix(["x0","x0","1","6","☺"]);s.open=[];s.eopen=-1;s.paid=false;s.state=s.money[s.turn]<V[s.v].bet?"broke":"draw";s.msg=""}
+function fresh(n){const s={v,names:[n,""],money:[100,100],stick:[0,0],turn:0,log:[]};round(s);return s}
+const mine=()=>me===null||me===S.turn;
+const label=c=>c==="?"||c==="x0"||c==="☺"||c==="0"?c:"+"+c;
+function cards(box,list,i){box.innerHTML="";list.forEach((c,k)=>{const b=document.createElement("button");b.className="card";b.setAttribute("aria-label","Card "+(k+1));b.innerHTML='<span class="in"><span class="f"></span><span class="b"></span></span>';b.onclick=()=>i?mystery(k):draw(k);box.append(b)})}
+function paint(b,c,up,can){b.querySelector(".b").textContent=up?label(c):"";b.classList.toggle("up",up);b.disabled=up||!can}
+function render(){rules(S.v);$("lobby").hidden=true;$("game").hidden=false;
+if(drawn!==S.id){drawn=S.id;cards($("main"),S.deck,0);cards($("env"),S.env,1)}
+const wait=!S.names[1];
+[...$("main").children].forEach((b,k)=>paint(b,S.deck[k],S.open.includes(k),mine()&&!wait&&S.state==="draw"));
+[...$("env").children].forEach((b,k)=>paint(b,S.env[k],S.eopen===k,mine()&&S.state==="myst"));
+$("myst").classList.toggle("show",S.state==="myst"||(S.eopen>=0&&S.state!=="draw"));
+$("players").innerHTML="";S.names.forEach((n,i)=>{const d=document.createElement("div");d.className="p"+(i===S.turn?" on":"");const a=document.createElement("div"),m=document.createElement("b");a.textContent=n||"…";m.textContent="$"+S.money[i];d.append(a,m,` · ${S.stick[i]} sticker(s)`);$("players").append(d)});
+const who=S.names[S.turn];
+$("msg").textContent=wait?"Envoie le code à l’autre joueur. En attente…":S.state==="draw"?who+", draw one card."+(S.pts?" Total: "+S.pts+" points.":" Bet: $"+V[S.v].bet):S.state==="myst"?who+": Mysterious card! Draw 1 card from the Mystery envelope.":S.state==="choose"?who+": Total: "+S.pts+" points. "+(S.pts?"Cash In or Continue?":"Continue!"):S.state==="broke"?who+" n’a plus assez pour miser $"+V[S.v].bet+". Relève un défi !":S.msg;
+$("defi").hidden=!(S.state==="broke"&&mine()&&!wait);
+$("log").innerHTML="";S.log.forEach(t=>{const li=document.createElement("li");li.textContent=t;$("log").append(li)});
+$("cash").disabled=!(mine()&&S.state==="choose"&&S.pts>0);$("go").disabled=!(mine()&&(S.state==="choose"||S.state==="end"));
+$("go").textContent=S.state==="end"?"Next round":"Continue"}
+async function save(){render();if(!ref)return;busy=true;try{await ref.set(S);$("info").textContent="Code : "+ref.id_}catch(e){$("info").textContent="Envoi impossible : connexion ou autorisation d’écriture."}busy=false}
+function copy(){return JSON.parse(JSON.stringify(S))}
+function note(t){S.log.unshift(S.names[S.turn]+" : "+t+" · solde $"+S.money[S.turn]);S.log.length=Math.min(S.log.length,40)}
+function lose(){note("manche perdue");S.state="end";S.msg="0! "+S.names[S.turn]+" loses the round and the $"+V[S.v].bet+" bet."}
+function draw(k){if(busy||!mine()||S.state!=="draw"||S.open.includes(k))return;S=copy();if(!S.paid){S.paid=true;S.money[S.turn]-=V[S.v].bet;note("mise -$"+V[S.v].bet)}S.open.push(k);const c=S.deck[k];
+if(c==="?")S.state="myst";else if(c==="0")lose();else{S.pts+=+c;S.state="choose"}save()}
+function mystery(k){if(busy||!mine()||S.state!=="myst")return;S=copy();S.eopen=k;const c=S.env[k];
+if(c==="x0")lose();else{S.pts=c==="☺"?S.pts*2:S.pts+ +c;S.state="choose"}save()}
+$("cash").onclick=()=>{if(busy)return;S=copy();let i=L.length-1;while(S.pts<L[i][0])i--;const r=V[S.v].t[i];S.money[S.turn]+=r[1];note("retrait +$"+r[1]);if(r[2])S.stick[S.turn]++;S.state="end";S.msg=S.names[S.turn]+": "+S.pts+" points = "+r[0];save()};
+$("go").onclick=()=>{if(busy)return;S=copy();if(S.state==="end"){S.turn=1-S.turn;round(S)}else{S.state="draw";S.eopen=-1}save()};
+const info=t=>$("info").textContent=t;
+function room(code){const r=db.ref("rooms/"+code),wrap=v=>({exists:v.exists(),data:()=>JSON.parse(v.val())});
+const fix=p=>p.then(wrap);return{id_:code,get:()=>fix(r.once("value")),set:x=>r.set(JSON.stringify(x)),on:(f,e)=>r.on("value",v=>f(wrap(v)),e)}}
+function listen(){ref.on(n=>{if(n.exists){S=n.data();render()}},()=>info("Connexion perdue. Recharge la page et rejoins avec le code."))}
+async function online(joining){const n=$("name").value.trim(),code=joining?$("code").value.trim().toUpperCase():Array.from({length:5},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.random()*31|0]).join("");
+if(!n)return info("Écris ton pseudo.");if(joining&&code.length!==5)return info("Le code a 5 caractères.");
+info("Connexion…");await ready;if(!db)return info("Connexion au serveur impossible.");
+try{const r=room(code);if(joining){const snap=await r.get();if(!snap.exists)return info("Code introuvable.");S=JSON.parse(JSON.stringify(snap.data()));
+if(S.names[0]===n)me=0;else if(!S.names[1]||S.names[1]===n){me=1;S.names[1]=n;await r.set(S)}else return info("Partie complète.")}
+else{me=0;S=fresh(n);await r.set(S)}ref=r;info("Code : "+code);render();listen()}
+catch(e){info("Impossible : vérifie la connexion et les règles Firebase.")}}
+$("create").onclick=()=>online(false);$("join").onclick=()=>online(true);
+$("local").onclick=()=>{me=null;ref=null;S=fresh($("name").value.trim()||"Player 1");S.names[1]="Player 2";info("");render()};
+let sol=null,gain=0,timer;
+function ask(text,answer,g){sol=answer;gain=g;$("q").textContent=text;$("rep").value="";$("ans").hidden=false}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+$("d10").onclick=()=>{clearTimeout(timer);const a=rnd(12,29),b=rnd(3,9),c=rnd(10,60);ask(a+" × "+b+" + "+c+" = ?",a*b+c,10)};
+$("d20").onclick=()=>{clearTimeout(timer);const n=String(rnd(1000000,9999999));sol=null;$("ans").hidden=true;$("q").textContent="Retiens : "+n;timer=setTimeout(()=>ask("Quel était le nombre ?",+n,20),3000)};
+$("ok").onclick=()=>{if(busy||sol===null||!mine()||S.state!=="broke")return;const good=+$("rep").value.trim()===sol;sol=null;$("ans").hidden=true;
+if(!good){$("q").textContent="Raté ! Choisis un nouveau défi.";return}
+S=copy();S.money[S.turn]+=gain;note("défi réussi +$"+gain);if(S.money[S.turn]>=V[S.v].bet)S.state="draw";$("q").textContent="Bravo !";save()};
+const pick=n=>{v=n;rules(n);info("Version choisie pour la prochaine partie créée.")};
+$("v0").onclick=()=>pick(0);$("v1").onclick=()=>pick(1);rules(0);
+</script></body></html>
