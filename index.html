@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>All or Nothing</title>
+<link rel="manifest" href="manifest.json">
 <meta name="claude:search" content="A two-player card game of push your luck. Flip red cards on a green snowflake board, then cash in or continue. Holiday casino style with play money.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -39,8 +40,19 @@ h2{font-size:1rem;margin-top:10px}ul{padding-left:18px}
 @media(prefers-reduced-motion:reduce){.in{transition:none}}
 #lobby{display:grid;gap:10px}#q{font-size:1.5rem;padding:10px 0}#lobby input,#rep{width:100%;padding:12px;border-radius:10px;border:3px solid var(--w);background:var(--k);color:var(--w);font:700 1.05rem Fredoka,system-ui,sans-serif}
 #info{text-align:center;padding:10px 0;font-size:1.2rem}[hidden]{display:none!important}
+#bill{position:fixed;top:0;right:8px;margin-top:calc(8px + env(safe-area-inset-top,0px));z-index:20;width:112px;height:56px;background:#cfe8c4;color:#14532d;border:3px solid #14532d;outline:2px solid #cfe8c4;border-radius:8px;display:grid;place-items:center;font-size:1.35rem;font-weight:700;box-shadow:0 4px 10px #0008}
+#bill:before,#bill:after{content:"$";position:absolute;font-size:.8rem;border:1px solid #14532d;border-radius:50%;width:17px;height:17px;display:grid;place-items:center}
+#bill:before{left:4px;top:4px}#bill:after{right:4px;bottom:4px}
+#bill.pop{animation:pop .7s}@keyframes pop{40%{transform:scale(1.35) rotate(-6deg)}}
+#game{padding-top:4px}body.playing main{padding-top:74px}
+#chat{background:var(--k);border-radius:10px;padding:10px;margin-bottom:10px}
+#msgs{max-height:180px;overflow-y:auto;margin-bottom:8px;overflow-wrap:anywhere}#msgs b{color:var(--gold)}
+#say{width:100%;padding:11px;border-radius:10px;border:2px solid var(--w);background:var(--k);color:var(--w);font:500 1rem Fredoka,system-ui,sans-serif}
+#chat form{display:flex;gap:8px}#chat form input{flex:1;min-width:0}
+@media(prefers-reduced-motion:reduce){#bill.pop{animation:none}}
 </style></head><body><main>
 <div class="plate"><h1>ALL OR NOTHING</h1><p id="pay"></p></div>
+<div id="bill" hidden aria-live="polite"></div>
 <div id="lobby"><div class="row"><input id="name" placeholder="Ton pseudo" maxlength="14" aria-label="Pseudo"></div>
 <div class="row"><button id="create">Créer une partie</button></div>
 <div class="row"><input id="code" placeholder="Code" maxlength="5" aria-label="Code"><button id="join">Rejoindre</button></div>
@@ -52,7 +64,8 @@ h2{font-size:1rem;margin-top:10px}ul{padding-left:18px}
 <div id="defi" class="plate" hidden><div class="row"><button id="d10">Calcul : +$10</button><button id="d20">Mémoire : +$20</button></div>
 <p id="q"></p><div class="row" id="ans" hidden><input id="rep" inputmode="numeric" aria-label="Réponse" placeholder="Réponse"><button id="ok">Valider</button></div></div>
 <div class="row act"><button id="cash">Cash In</button><button id="go">Continue</button></div>
-</div><details><summary>Comptes et historique</summary><ul id="log"></ul></details><details><summary>Rules</summary>
+</div><div id="chat" hidden><div id="msgs" aria-live="polite"></div><form id="send"><input id="say" maxlength="200" placeholder="Écris un message" aria-label="Message" autocomplete="off"><button>Envoyer</button></form></div>
+<details><summary>Comptes et historique</summary><ul id="log"></ul></details><details><summary>Rules</summary>
 <h2>Rule 1: Starting the Game and Drawing</h2><p id="r1"></p>
 <h2>Rules Part 2: Decisions and End of Round</h2><p>After a winning card (+), choose to Cash In for rewards or Continue. If you pick a card which has 0, you lose</p>
 <h2>Clear rewards structure for players</h2><ul id="tab"></ul></details>
@@ -78,7 +91,10 @@ const mine=()=>me===null||me===S.turn;
 const label=c=>c==="?"||c==="x0"||c==="☺"||c==="0"?c:"+"+c;
 function cards(box,list,i){box.innerHTML="";list.forEach((c,k)=>{const b=document.createElement("button");b.className="card";b.setAttribute("aria-label","Card "+(k+1));b.innerHTML='<span class="in"><span class="f"></span><span class="b"></span></span>';b.onclick=()=>i?mystery(k):draw(k);box.append(b)})}
 function paint(b,c,up,can){b.querySelector(".b").textContent=up?label(c):"";b.classList.toggle("up",up);b.disabled=up||!can}
-function render(){rules(S.v);$("lobby").hidden=true;$("game").hidden=false;
+let last=null;
+function bill(){const i=me===null?S.turn:me,v=S.money[i],b=$("bill");b.hidden=false;document.body.classList.add("playing");b.textContent="$"+v;b.setAttribute("aria-label",S.names[i]+" : "+v+" dollars");
+if(last&&last.i===i&&v>last.v){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}last={i,v}}
+function render(){rules(S.v);bill();$("lobby").hidden=true;$("game").hidden=false;
 if(drawn!==S.id){drawn=S.id;cards($("main"),S.deck,0);cards($("env"),S.env,1)}
 const wait=!S.names[1];
 [...$("main").children].forEach((b,k)=>paint(b,S.deck[k],S.open.includes(k),mine()&&!wait&&S.state==="draw"));
@@ -104,7 +120,12 @@ $("go").onclick=()=>{if(busy)return;S=copy();if(S.state==="end"){S.turn=1-S.turn
 const info=t=>$("info").textContent=t;
 function room(code){const r=db.ref("rooms/"+code),wrap=v=>({exists:v.exists(),data:()=>JSON.parse(v.val())});
 const fix=p=>p.then(wrap);return{id_:code,get:()=>fix(r.once("value")),set:x=>r.set(JSON.stringify(x)),on:(f,e)=>r.on("value",v=>f(wrap(v)),e)}}
-function listen(){ref.on(n=>{if(n.exists){S=n.data();render()}},()=>info("Connexion perdue. Recharge la page et rejoins avec le code."))}
+let chat=null;
+function talk(){chat=db.ref("rooms/"+ref.id_+"-chat");$("chat").hidden=false;
+chat.on("value",v=>{const box=$("msgs");box.innerHTML="";JSON.parse(v.val()||"[]").forEach(m=>{const d=document.createElement("div"),n=document.createElement("b");n.textContent=m.n+" : ";d.append(n,m.t);box.append(d)});box.scrollTop=box.scrollHeight})}
+$("send").onsubmit=async e=>{e.preventDefault();const t=$("say").value.trim();if(!t||!chat)return;const n=S.names[me];$("say").value="";
+try{await chat.transaction(v=>JSON.stringify([...JSON.parse(v||"[]"),{n,t}].slice(-40)))}catch(x){$("say").value=t;info("Message non envoyé.")}};
+function listen(){talk();ref.on(n=>{if(n.exists){S=n.data();render()}},()=>info("Connexion perdue. Recharge la page et rejoins avec le code."))}
 async function online(joining){const n=$("name").value.trim(),code=joining?$("code").value.trim().toUpperCase():Array.from({length:5},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.random()*31|0]).join("");
 if(!n)return info("Écris ton pseudo.");if(joining&&code.length!==5)return info("Le code a 5 caractères.");
 info("Connexion…");await ready;if(!db)return info("Connexion au serveur impossible.");
