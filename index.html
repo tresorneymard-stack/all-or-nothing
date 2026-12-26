@@ -54,10 +54,24 @@ body[data-th=neige]{background:#1d4e79 url("data:image/svg+xml,%3Csvg xmlns='htt
 body[data-th=fleurs]{background:#1f5c38 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110'%3E%3Cg opacity='.6'%3E%3Cg transform='translate(24 24)' fill='%23ff8fb8'%3E%3Ccircle cy='-7' r='5'/%3E%3Ccircle cx='7' r='5'/%3E%3Ccircle cy='7' r='5'/%3E%3Ccircle cx='-7' r='5'/%3E%3Ccircle r='4' fill='%23ffd54a'/%3E%3C/g%3E%3Cg transform='translate(78 70)' fill='%23ffffff'%3E%3Ccircle cy='-7' r='5'/%3E%3Ccircle cx='7' r='5'/%3E%3Ccircle cy='7' r='5'/%3E%3Ccircle cx='-7' r='5'/%3E%3Ccircle r='4' fill='%23ffd54a'/%3E%3C/g%3E%3Cg transform='translate(30 88)' fill='%23c9a0ff'%3E%3Ccircle cy='-7' r='5'/%3E%3Ccircle cx='7' r='5'/%3E%3Ccircle cy='7' r='5'/%3E%3Ccircle cx='-7' r='5'/%3E%3Ccircle r='4' fill='%23ffd54a'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
 body[data-th=montagne]{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='240'%3E%3Cpath d='M0 240V150L90 50L170 160L260 30L400 190V240Z' fill='%231f3a52'/%3E%3Cpath d='M234 61L260 30L288 62L272 56L260 68L248 55Z' fill='white'/%3E%3Cpath d='M0 240V200L120 130L230 220L320 150L400 210V240Z' fill='%2310232f'/%3E%3C/svg%3E") bottom center/100% auto no-repeat fixed,linear-gradient(#17335c,#5b7fa6) fixed}
 #tochat{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20}
+#intro{position:fixed;inset:0;z-index:60;background:radial-gradient(circle,#155c3c,#04160e);overflow:hidden auto;text-align:center;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px))}
+.sc{max-width:440px;margin:auto;min-height:80%;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.boom{font-size:3rem;text-shadow:0 0 18px #ffd54a;animation:zoom .9s .9s both}
+.bit{pointer-events:none;position:fixed;left:50%;top:40%;width:26px;height:38px;border-radius:4px;background:#e2141c;border:2px solid #fff;animation:fly 1.6s .8s ease-out both}
+.flash{pointer-events:none;position:fixed;left:50%;top:40%;width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(#fff,#ffd54a,#ff5a1f00 70%);animation:flash .9s .8s ease-out both}
+.in{animation-fill-mode:both}.cred{animation:up 1s 2s both;color:var(--gold);font-size:1.2rem}
+#rulesfr{text-align:left;background:var(--k);border-radius:12px;padding:14px 14px 14px 36px;line-height:1.5}#rulesfr li{margin-bottom:8px}
+@keyframes fly{0%{transform:scale(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--a));opacity:0}}
+@keyframes flash{0%{transform:scale(0);opacity:1}100%{transform:scale(14);opacity:0}}
+@keyframes zoom{0%{transform:scale(0) rotate(-20deg);opacity:0}70%{transform:scale(1.25)}100%{transform:scale(1);opacity:1}}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.bit,.flash{display:none}.boom,.cred{animation:none}}
 </style></head><body><main>
 <div class="plate"><h1>ALL OR NOTHING</h1><p id="pay"></p></div>
 <div id="bill" hidden aria-live="polite"></div>
 <button id="tochat" hidden>💬 Chat</button>
+<div id="intro" role="dialog" aria-label="Introduction"></div>
+<button id="replay">▶ Revoir l’intro</button>
 <div id="lobby"><div class="row"><input id="name" placeholder="Ton pseudo" maxlength="14" aria-label="Pseudo"></div>
 <div class="row"><button id="create">Créer une partie</button></div>
 <div class="row"><input id="code" placeholder="Code" maxlength="5" aria-label="Code"><button id="join">Rejoindre</button></div>
@@ -153,6 +167,14 @@ function theme(t){document.body.dataset.th=t;try{localStorage.setItem("theme",t)
 $("themes").onclick=e=>{if(e.target.dataset.th!==undefined)theme(e.target.dataset.th)};
 try{theme(localStorage.getItem("theme")||"")}catch(e){}
 $("tochat").onclick=()=>{$("chat").scrollIntoView({block:"center"});$("say").focus({preventScroll:true})};
+function intro(){const o=$("intro");o.hidden=false;o.scrollTop=0;
+o.innerHTML='<div class="flash"></div><div class="sc"><h1 class="boom">ALL OR<br>NOTHING</h1><p class="cred">Un jeu imaginé par Israëlla<br>réalisé avec Trésor</p><button id="next">Voir les règles</button><button id="skip">Passer</button></div>';
+for(let i=0;i<26;i++){const e=document.createElement("span"),g=i/26*6.283,d=140+Math.random()*230;e.className="bit";e.style.setProperty("--x",Math.cos(g)*d+"px");e.style.setProperty("--y",Math.sin(g)*d+"px");e.style.setProperty("--a",Math.random()*720-360+"deg");o.append(e)}
+$("skip").onclick=()=>o.hidden=true;$("next").onclick=explain}
+function explain(){const o=$("intro"),b=V[S?S.v:v].bet;o.scrollTop=0;
+o.innerHTML='<div class="sc"><h2>Les règles</h2><ol id="rulesfr"><li>Chaque joueur commence avec <b>100 $</b>. La mise est de <b>'+b+' $</b> par manche.</li><li>11 cartes principales et 5 cartes Mystère sont mélangées. Tire une carte.</li><li><b>Carte +</b> : les points s’ajoutent. Encaisse (Cash In) ou continue (Continue).</li><li><b>Carte 0</b> : tu perds la manche et ta mise.</li><li><b>Carte ?</b> : tire une carte Mystère : x0 (perdu), +1, +6 ou ☺ (double tes points).</li><li>Plus tes points montent, plus la récompense est grande.</li><li>Plus assez d’argent ? Réussis un défi pour en regagner.</li></ol><button id="play">Jouer</button></div>';
+$("play").onclick=()=>o.hidden=true}
+$("replay").onclick=intro;intro();
 const pick=n=>{v=n;rules(n);info("Version choisie pour la prochaine partie créée.")};
 $("v0").onclick=()=>pick(0);$("v1").onclick=()=>pick(1);rules(0);
 </script></body></html>
